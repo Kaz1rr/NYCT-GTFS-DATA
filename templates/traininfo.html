@@ -1,193 +1,257 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="refresh" content="30">
-    <title>Train Info</title>
-    <link href="{{ font_link }}" rel="stylesheet">
-    <style>
-        body {
-            font-family: '{{ font_link }}', sans-serif;
-            font-size: {{ font_size }}px;
-            background-color: #000000;
-            color: {{ text_color }};
-            padding: 20px;
-            margin: 0;
-            min-height: 100vh;
-        }
+{% extends "base.html" %}
+{% block title %}{% if board %}{{ board.stop_name }} — Headway{% else %}Station Not Found — Headway{% endif %}{% endblock %}
+{% block page_class %}page-narrow{% endblock %}
 
-        .container {
-            max-width: 800px;
-            margin: 20px auto;
-            padding: 30px;
-            border: 2px solid {{ text_color }};
-            border-radius: 10px;
-            background-color: rgba(0, 0, 0, 0.9);
-            box-shadow: 0 0 20px {{ text_color }};
-        }
+{% block content %}
+{% if board and board.primary_service %}
+<a href="{{ url_for('service', service=board.primary_service) }}" class="back-link" id="back-to-route">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m15 18-6-6 6-6"></path>
+    </svg>
+    <span>Back to {{ service_label(board.primary_service) }}</span>
+</a>
+{% else %}
+<a href="{{ url_for('index') }}" class="back-link" id="back-to-lines">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m15 18-6-6 6-6"></path>
+    </svg>
+    <span>All Lines</span>
+</a>
+{% endif %}
 
-        .train-info {
-            margin-bottom: 15px;
-            padding: 15px;
-            border: 1px solid {{ text_color }};
-            border-radius: 5px;
-            display: flex;
-            align-items: center;
-            gap: 20px;
-            background-color: rgba(0, 0, 0, 0.8);
-            box-shadow: 0 0 10px rgba(0, 255, 255, 0.2);
-            transition: box-shadow 0.3s ease;
-        }
-
-        .train-info.blinking {
-            animation: blink 1s infinite;
-        }
-
-        @keyframes blink {
-            0% { box-shadow: 0 0 10px rgba(0, 255, 255, 0.2); }
-            50% { box-shadow: 0 0 30px {{ text_color }}; }
-            100% { box-shadow: 0 0 10px rgba(0, 255, 255, 0.2); }
-        }
-
-        .train-bullet {
-            width: 35px;
-            height: 35px;
-        }
-
-        .train-details {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-grow: 1;
-            font-size: 14px;
-        }
-
-        .train-destination {
-            color: {{ text_color }};
-        }
-
-        .arrival-time {
-            color: {{ text_color }};
-            text-align: right;
-            min-width: 80px;
-        }
-
-        .arrival-time.now {
-            animation: textBlink 1s infinite;
-        }
-
-        @keyframes textBlink {
-            0% { opacity: 1; }
-            50% { opacity: 0; }
-            100% { opacity: 1; }
-        }
-
-        h1 {
-            text-align: center;
-            margin-bottom: 30px;
-            color: {{ text_color }};
-            text-shadow: 0 0 10px {{ text_color }};
-            font-size: 18px;
-        }
-
-        h2 {
-            color: {{ text_color }};
-            font-size: 16px;
-            margin: 25px 0 15px 0;
-            text-shadow: 0 0 10px {{ text_color }};
-        }
-
-        .back-link {
-            display: inline-block;
-            margin-bottom: 20px;
-            color: {{ text_color }};
-            text-decoration: none;
-            font-size: 24px;
-            text-shadow: 0 0 10px {{ text_color }};
-        }
-
-        .settings-link {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            width: 40px;
-            height: 40px;
-            color: {{ text_color }};
-        }
-
-        .settings-icon {
-            width: 100%;
-            height: 100%;
-            fill: {{ text_color }};
-            filter: drop-shadow(0 0 5px {{ text_color }});
-        }
-
-        .no-trains {
-            text-align: center;
-            padding: 20px;
-            color: {{ text_color }};
-            text-shadow: 0 0 10px {{ text_color }};
-        }
-
-        .direction-section {
-            margin-bottom: 30px;
-        }
-    </style>
-</head>
-<body>
-    <a href="{{ url_for('settings') }}" class="settings-link">
-        <svg class="settings-icon" viewBox="0 0 24 24">
-            <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
-        </svg>
-    </a>
-
-    <div class="container">
-        <a href="{{ url_for('index') }}" class="back-link">←</a>
-        <h1>Upcoming trains for {{ stop_name }}</h1>
-
-        {% if train_info %}
-            {% set destinations = [] %}
-            {% for train in train_info %}
-                {% if train.destination not in destinations %}
-                    {% set _ = destinations.append(train.destination) %}
+{% if not board %}
+<div class="empty-state">
+    <h3>Station not found</h3>
+    <p>{{ error or "We couldn't load data for that stop ID." }}</p>
+</div>
+{% else %}
+<section class="station-hero" id="station-board" data-stop-id="{{ board.stop_id }}">
+    <div>
+        <h1>{{ board.stop_name }}</h1>
+        <div class="station-badges">
+            {% for rt in board.routes %}
+                {% if rt.href %}
+                <a href="{{ rt.href }}" title="{{ rt.label }}">
+                    <img src="{{ rt.img }}" alt="{{ rt.id }}" class="bullet">
+                </a>
+                {% else %}
+                <img src="{{ rt.img }}" alt="{{ rt.id }}" class="bullet">
                 {% endif %}
             {% endfor %}
-
-            {% for destination in destinations %}
-                <div class="direction-section">
-                    <h2>to {{ destination }}</h2>
-                    {% set count = 0 %}
-                    {% for train in train_info %}
-                        {% if train.destination == destination and count < 2 %}
-                            <div class="train-info {% if train.departure_in_minutes == 0 %}blinking{% endif %}">
-                                <img src="{{ url_for('static', filename='images/' + train.route_name|lower + '.svg') }}" 
-                                     alt="{{ train.route_name }}" 
-                                     class="train-bullet"
-                                     style="cache-control: max-age=604800;">
-                                <div class="train-details">
-                                    <div class="train-destination">
-                                        to {{ train.destination }}
-                                    </div>
-                                    <div class="arrival-time {% if train.departure_in_minutes == 0 %}now{% endif %}">
-                                        {% if train.departure_in_minutes == 0 %}
-                                            NOW
-                                        {% else %}
-                                            {{ train.departure_in_minutes }} min
-                                        {% endif %}
-                                    </div>
-                                </div>
-                            </div>
-                            {% set count = count + 1 %}
-                        {% endif %}
-                    {% endfor %}
-                </div>
-            {% endfor %}
-        {% else %}
-            <div class="no-trains">
-                No upcoming trains at this time
-            </div>
-        {% endif %}
+            <span class="station-count" style="margin-left: 0.35rem;">ID {{ board.stop_id }}</span>
+        </div>
     </div>
-</body>
-</html>
+
+    <div class="station-meta-right">
+        <div class="live-status" id="live-status">
+            <span class="live-dot {% if board.error %}offline{% endif %}" id="live-dot"></span>
+            <span id="updated-text">{% if board.error %}Feed offline{% else %}Updated {{ board.updated_at }}{% endif %}</span>
+        </div>
+        <div class="refresh-row">
+            <button type="button" class="icon-btn" id="manual-refresh">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path>
+                    <path d="M21 3v5h-5"></path>
+                </svg>
+                <span>Refresh</span>
+            </button>
+        </div>
+    </div>
+</section>
+
+<div id="feed-error" {% if not board.error %}hidden{% endif %}>
+    <div class="alert-banner error-banner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 8v4m0 4h.01"></path>
+        </svg>
+        <span id="feed-error-text">{{ board.error or "" }}</span>
+    </div>
+</div>
+
+<div id="alerts-container">
+    {% if board.alerts %}
+    <div class="alert-banner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+            <path d="M12 9v4m0 4h.01"></path>
+        </svg>
+        <ul>
+            {% for msg in board.alerts %}
+            <li>{{ msg }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+
+<div id="arrivals-container">
+    {% if board.directions %}
+    <section class="board-grid {% if board.directions | length == 1 %}single{% endif %}" aria-label="Upcoming trains">
+        {% for dir in board.directions %}
+        <div class="direction-panel">
+            <div class="direction-header">
+                <h2>{{ dir.label }}</h2>
+                <span class="direction-count">{{ dir.arrivals | length }} trains</span>
+            </div>
+            <div>
+                {% for train in dir.arrivals %}
+                <div class="arrival-row {% if train.is_now %}is-now{% endif %}">
+                    <img src="{{ train.badge }}" alt="{{ train.route_id }}" class="bullet">
+                    <div class="arrival-info">
+                        <div class="arrival-dest">{{ train.destination }}</div>
+                        {% if train.track %}
+                        <div class="arrival-sub">Track {{ train.track }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="arrival-eta">
+                        {% if train.is_now %}
+                        <span class="eta-now">NOW</span>
+                        {% else %}
+                        <span class="eta-num">{{ train.minutes }}</span><span class="eta-unit">min</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </section>
+    {% else %}
+    <div class="empty-state">
+        <h3>No upcoming trains</h3>
+        <p>The live feed doesn’t currently list arrivals for {{ board.stop_name }}.</p>
+    </div>
+    {% endif %}
+</div>
+
+{% if board.transfers %}
+<section class="transfers-section" aria-label="Available transfers">
+    <div class="section-label">
+        <span>Transfers at this complex</span>
+        <span>{{ board.transfers | length }}</span>
+    </div>
+    <div class="transfers-grid">
+        {% for tr in board.transfers %}
+        <a href="{{ tr.href }}" class="transfer-card">
+            <div>
+                <div class="transfer-name">{{ tr.stop_name }}</div>
+                <div class="transfer-time">Stop {{ tr.stop_id }}{% if tr.minutes %} · ~{{ tr.minutes }} min walk{% endif %}</div>
+            </div>
+            <div class="transfer-badges">
+                {% for b in tr.badges %}
+                <img src="{{ b.img }}" alt="{{ b.id }}" class="bullet bullet-sm">
+                {% endfor %}
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if board %}
+<script>
+(function () {
+    const boardEl = document.getElementById('station-board');
+    const stopId = boardEl.dataset.stopId;
+    const arrivalsEl = document.getElementById('arrivals-container');
+    const alertsEl = document.getElementById('alerts-container');
+    const errWrap = document.getElementById('feed-error');
+    const errText = document.getElementById('feed-error-text');
+    const dot = document.getElementById('live-dot');
+    const updatedText = document.getElementById('updated-text');
+    const refreshBtn = document.getElementById('manual-refresh');
+
+    function esc(s) {
+        return String(s).replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+    }
+
+    function renderBoard(data) {
+        if (data.error) {
+            errText.textContent = data.error;
+            errWrap.hidden = false;
+            dot.classList.add('offline');
+            updatedText.textContent = 'Feed offline';
+        } else {
+            errWrap.hidden = true;
+            dot.classList.remove('offline');
+            updatedText.textContent = `Updated ${data.updated_at}`;
+        }
+
+        if (data.alerts && data.alerts.length) {
+            alertsEl.innerHTML = `
+                <div class="alert-banner">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                        <path d="M12 9v4m0 4h.01"></path>
+                    </svg>
+                    <ul>${data.alerts.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
+                </div>`;
+        } else {
+            alertsEl.innerHTML = '';
+        }
+
+        if (data.directions && data.directions.length) {
+            const singleClass = data.directions.length === 1 ? 'single' : '';
+            arrivalsEl.innerHTML = `
+                <section class="board-grid ${singleClass}" aria-label="Upcoming trains">
+                    ${data.directions.map(dir => `
+                        <div class="direction-panel">
+                            <div class="direction-header">
+                                <h2>${esc(dir.label)}</h2>
+                                <span class="direction-count">${dir.arrivals.length} trains</span>
+                            </div>
+                            <div>
+                                ${dir.arrivals.map(t => `
+                                    <div class="arrival-row ${t.is_now ? 'is-now' : ''}">
+                                        <img src="${t.badge}" alt="${esc(t.route_id)}" class="bullet">
+                                        <div class="arrival-info">
+                                            <div class="arrival-dest">${esc(t.destination)}</div>
+                                            ${t.track ? `<div class="arrival-sub">Track ${esc(t.track)}</div>` : ''}
+                                        </div>
+                                        <div class="arrival-eta">
+                                            ${t.is_now
+                                                ? '<span class="eta-now">NOW</span>'
+                                                : `<span class="eta-num">${t.minutes}</span><span class="eta-unit">min</span>`}
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `).join('')}
+                </section>`;
+        } else {
+            arrivalsEl.innerHTML = `
+                <div class="empty-state">
+                    <h3>No upcoming trains</h3>
+                    <p>The live feed doesn’t currently list arrivals for ${esc(data.stop_name)}.</p>
+                </div>`;
+        }
+    }
+
+    async function refresh() {
+        refreshBtn.disabled = true;
+        try {
+            const resp = await fetch(`/api/stop/${encodeURIComponent(stopId)}`, { cache: 'no-store' });
+            if (!resp.ok) throw new Error('Network response was not ok');
+            const data = await resp.json();
+            renderBoard(data);
+        } catch (_) {
+            dot.classList.add('offline');
+            updatedText.textContent = 'Connection lost';
+        } finally {
+            refreshBtn.disabled = false;
+        }
+    }
+
+    refreshBtn.addEventListener('click', refresh);
+    setInterval(refresh, 15000);
+})();
+</script>
+{% endif %}
+{% endblock %}

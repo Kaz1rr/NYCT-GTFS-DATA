@@ -1,264 +1,140 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link href="{{ font_link }}" rel="stylesheet">
-    <style>
-        body {
-            font-family: '{{ font_link }}', sans-serif;
-            background-color: #000000;
-            color: {{ settings.text_color }};
-            padding: 20px;
-            margin: 0;
-            min-height: 100vh;
-        }
+{% extends "base.html" %}
+{% block title %}Display Settings — Headway{% endblock %}
+{% block page_class %}page-narrow{% endblock %}
 
-        h1 {
-            text-align: center;
-            font-size: 24px;
-            margin-bottom: 30px;
-            text-shadow: 0 0 {{ settings.glow_strength }}px {{ settings.text_color }};
-        }
+{% block content %}
+<a href="{{ url_for('index') }}" class="back-link" id="back-to-lines">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m15 18-6-6 6-6"></path>
+    </svg>
+    <span>All Lines</span>
+</a>
 
-        .settings-container {
-            max-width: 600px;
-            margin: 0 auto;
-            padding: 20px;
-            border: 2px solid {{ settings.text_color }};
-            box-shadow: 0 0 {{ settings.glow_strength }}px {{ settings.text_color }}, 
-                       inset 0 0 {{ settings.glow_strength }}px {{ settings.text_color }};
-            border-radius: 10px;
-        }
+<div class="settings-layout">
+    <section class="settings-card">
+        <h1>Display Settings</h1>
+        <p class="settings-lead">Customize the countdown accent color, typography, and optional LED glow.</p>
 
-        .setting-group {
-            margin-bottom: 30px;
-        }
+        <form method="POST" action="{{ url_for('settings') }}" id="settings-form">
+            <div class="field">
+                <label class="field-label" for="text_color">
+                    <span>Countdown Accent Color</span>
+                    <span class="field-value" id="color-label">{{ settings.text_color }}</span>
+                </label>
+                <div class="swatch-row">
+                    {% for preset in accent_presets %}
+                    <button
+                        type="button"
+                        class="swatch {% if settings.text_color | lower == preset.hex | lower %}selected{% endif %}"
+                        style="background: {{ preset.hex }};"
+                        data-color="{{ preset.hex }}"
+                        title="{{ preset.name }}"
+                        aria-label="{{ preset.name }}"
+                    ></button>
+                    {% endfor %}
+                    <input type="color" id="text_color" name="text_color" class="color-input" value="{{ settings.text_color }}" aria-label="Custom accent color">
+                </div>
+            </div>
 
-        label {
-            display: block;
-            margin-bottom: 10px;
-            text-shadow: 0 0 {{ settings.glow_strength }}px {{ settings.text_color }};
-        }
+            <div class="field">
+                <label class="field-label" for="font_preset">
+                    <span>Typeface</span>
+                </label>
+                <select id="font_preset" name="font_preset" class="select-input">
+                    {% for key, preset in font_presets.items() %}
+                    <option value="{{ key }}" {% if settings.font_preset == key %}selected{% endif %}>{{ preset.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
 
-        input[type="color"],
-        input[type="range"] {
-            width: 100%;
-            margin-bottom: 20px;
-        }
+            <div class="field">
+                <label class="field-label" for="font_size">
+                    <span>Display Scale</span>
+                    <span class="field-value" id="size-label">{{ settings.font_size }}px</span>
+                </label>
+                <input type="range" id="font_size" name="font_size" class="range-input" min="13" max="20" value="{{ settings.font_size }}">
+            </div>
 
-        input[type="color"] {
-            height: 50px;
-            padding: 0;
-            border: none;
-            background: none;
-        }
+            <div class="field">
+                <label class="field-label" for="glow_strength">
+                    <span>LED Glow (Optional)</span>
+                    <span class="field-value" id="glow-label">{{ settings.glow_strength }}px</span>
+                </label>
+                <input type="range" id="glow_strength" name="glow_strength" class="range-input" min="0" max="24" value="{{ settings.glow_strength }}">
+            </div>
 
-        input[type="range"] {
-            -webkit-appearance: none;
-            height: 25px;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 5px;
-            outline: none;
-            border: 1px solid {{ settings.text_color }};
-        }
+            <div class="btn-row">
+                <button type="submit" class="btn btn-primary" id="save-settings">Save Changes</button>
+                <button type="submit" name="action" value="reset" class="btn btn-secondary" id="reset-settings">Reset Defaults</button>
+            </div>
+        </form>
+    </section>
 
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 25px;
-            height: 25px;
-            background: {{ settings.text_color }};
-            border-radius: 50%;
-            cursor: pointer;
-            box-shadow: 0 0 {{ settings.glow_strength }}px {{ settings.text_color }};
-        }
+    <aside class="preview-card" aria-label="Live preview">
+        <div class="preview-head">Board Preview</div>
+        <div class="preview-station" id="preview-station">Times Sq–42 St</div>
+        <div class="direction-header">
+            <h2>Uptown &amp; The Bronx</h2>
+            <span class="direction-count">2 trains</span>
+        </div>
+        <div class="arrival-row is-now">
+            <img src="{{ url_for('static', filename='images/1.svg') }}" alt="1 train" class="bullet">
+            <div class="arrival-info">
+                <div class="arrival-dest">Van Cortlandt Park–242 St</div>
+                <div class="arrival-sub">Track 4</div>
+            </div>
+            <div class="arrival-eta">
+                <span class="eta-now preview-accent">NOW</span>
+            </div>
+        </div>
+        <div class="arrival-row">
+            <img src="{{ url_for('static', filename='images/2.svg') }}" alt="2 train" class="bullet">
+            <div class="arrival-info">
+                <div class="arrival-dest">Wakefield–241 St</div>
+                <div class="arrival-sub">Track 3</div>
+            </div>
+            <div class="arrival-eta">
+                <span class="eta-num preview-accent">4</span><span class="eta-unit">min</span>
+            </div>
+        </div>
+    </aside>
+</div>
+{% endblock %}
 
-        .button {
-            display: inline-block;
-            padding: 15px 30px;
-            background: none;
-            border: 2px solid {{ settings.text_color }};
-            color: {{ settings.text_color }};
-            font-family: '{{ font_link }}', sans-serif;
-            font-size: 16px;
-            cursor: pointer;
-            text-decoration: none;
-            margin: 10px;
-            border-radius: 5px;
-            transition: all 0.3s ease;
-            text-shadow: 0 0 {{ settings.glow_strength }}px {{ settings.text_color }};
-        }
-        .styled-divider {
-        margin: 40px 0;
-        height: 2px;
-        background: linear-gradient(
-            to right,
-            transparent,
-            {{ settings.text_color }},
-            transparent
-        );
-        box-shadow: 0 0 {{ settings.glow_strength }}px {{ settings.text_color }};
+{% block scripts %}
+<script>
+(function () {
+    const colorInput = document.getElementById('text_color');
+    const colorLabel = document.getElementById('color-label');
+    const sizeInput = document.getElementById('font_size');
+    const sizeLabel = document.getElementById('size-label');
+    const glowInput = document.getElementById('glow_strength');
+    const glowLabel = document.getElementById('glow-label');
+    const swatches = document.querySelectorAll('.swatch');
+    const root = document.documentElement;
+
+    function syncPreview() {
+        const c = colorInput.value;
+        const glow = glowInput.value;
+        const size = sizeInput.value;
+        colorLabel.textContent = c.toLowerCase();
+        glowLabel.textContent = `${glow}px`;
+        sizeLabel.textContent = `${size}px`;
+        root.style.setProperty('--accent', c);
+        root.style.setProperty('--glow', `${glow}px`);
+        root.style.setProperty('--base-size', `${size}px`);
+        swatches.forEach(s => s.classList.toggle('selected', s.dataset.color.toLowerCase() === c.toLowerCase()));
     }
 
-        .button:hover {
-            background-color: {{ settings.text_color }};
-            color: #000000;
-            box-shadow: 0 0 {{ settings.glow_strength }}px {{ settings.text_color }};
-        }
-
-        .buttons {
-            text-align: center;
-            margin-top: 30px;
-        }
-
-        .preview {
-            margin-top: 20px;
-            padding: 20px;
-            border: 2px solid {{ settings.text_color }};
-            border-radius: 5px;
-            text-align: center;
-            box-shadow: 0 0 {{ settings.glow_strength }}px {{ settings.text_color }}, 
-                       inset 0 0 {{ settings.glow_strength }}px {{ settings.text_color }};
-        }
-
-        #glow-value {
-            text-align: center;
-            margin-top: 10px;
-            text-shadow: 0 0 {{ settings.glow_strength }}px {{ settings.text_color }};
-        }
-
-        .settings-box {
-            margin: 0 auto;
-            padding: 20px;
-            border: 2px solid #00ffff;
-            border-radius: 10px;
-            background-color: rgba(0, 0, 0, 0.8);
-            box-shadow: 0 0 20px #00ffff;
-            max-width: 400px;
-        }
-
-        .settings-box label {
-            color: #00ffff;
-            display: block;
-            margin-top: 10px;
-        }
-
-        .settings-box input[type="color"],
-        .settings-box input[type="text"] {
-            width: 100%;
-            padding: 5px;
-            margin-top: 5px;
-            border: 1px solid #00ffff;
-            border-radius: 5px;
-            background-color: #000;
-            color: #00ffff;
-        }
-
-        .settings-box input[type="range"] {
-            width: 100%;
-            margin-top: 5px;
-        }
-
-        .settings-box button {
-            background: none;
-            border: 2px solid #00ffff;
-            color: #00ffff;
-            padding: 10px 20px;
-            cursor: pointer;
-            text-decoration: none;
-            font-family: 'Jersey 25 Charted', sans-serif;
-            font-size: 16px;
-            margin-top: 10px;
-        }
-
-        .preview-text {
-            color: #00ffff;
-            margin-top: 10px;
-            text-shadow: 0 0 10px #00ffff;
-        }
-    </style>
-</head>
-<body>
-    <h1>Settings</h1>
-
-    <div class="settings-box">
-        <form method="post" action="/update_settings">
-            <label for="text_color">Border & Text Color:</label>
-            <input type="color" id="text_color" name="text_color" value="{{ settings.text_color }}">
-
-            <label for="glow_strength">Glow Strength:</label>
-            <input type="range" id="glow_strength" name="glow_strength" min="0" max="50" value="{{ settings.glow_strength }}" oninput="updateGlowValue(this.value)">
-            <span id="glow-value">{{ settings.glow_strength }}px</span>
-
-            <label for="font-link">Google Font Link:</label>
-            <input type="text" id="font-link" name="font_link" placeholder="https://fonts.google.com/share?selection.family=..." value="{{ settings.font_link }}">
-
-            <label for="font-size">Adjust Font Size (px):</label>
-            <input type="range" id="font-size" name="font_size" min="10" max="30" value="{{ settings.font_size }}" oninput="updateFontSizeValue(this.value)">
-            <span id="font-size-value">{{ settings.font_size }}px</span>
-
-            <div class="preview-text" style="font-size: {{ settings.font_size }}px;">Preview Text</div>
-
-            <button type="submit">Save Settings</button>
-            <button type="button" onclick="window.location.href='{{ url_for('index') }}'">Cancel</button>
-        </form>
-    </div>
-
-    <script>
-        function updateGlowValue(value) {
-            document.getElementById('glow-value').textContent = value + 'px';
-            
-            // Update preview
-            const preview = document.querySelector('.preview-text');
-            const textColor = document.getElementById('text_color').value;
-            const glowEffect = `0 0 ${value}px ${textColor}`;
-            const boxShadow = `${glowEffect}, inset ${glowEffect}`;
-            
-            // Update all elements
-            document.body.style.color = textColor;
-            document.querySelector('h1').style.textShadow = glowEffect;
-            
-            document.querySelectorAll('.button').forEach(button => {
-                button.style.borderColor = textColor;
-                button.style.color = textColor;
-                button.style.textShadow = glowEffect;
-            });
-
-            document.querySelectorAll('label').forEach(label => {
-                label.style.textShadow = glowEffect;
-            });
-
-            document.querySelector('#glow-value').style.textShadow = glowEffect;
-            
-            // Update containers
-            document.querySelector('.settings-box').style.borderColor = textColor;
-            document.querySelector('.settings-box').style.boxShadow = boxShadow;
-            
-            preview.style.borderColor = textColor;
-            preview.style.color = textColor;
-            preview.style.boxShadow = boxShadow;
-            preview.style.textShadow = glowEffect;
-
-            // Update range input
-            const rangeInput = document.querySelector('input[type="range"]');
-            rangeInput.style.borderColor = textColor;
-            rangeInput.style.setProperty('--thumb-color', textColor);
-        }
-
-        function updateFontSizeValue(value) {
-            document.getElementById('font-size-value').textContent = value + 'px';
-            document.querySelector('.preview-text').style.fontSize = value + 'px';
-        }
-
-        // Add event listener for color changes
-        document.getElementById('text_color').addEventListener('input', function(e) {
-            updateGlowValue(document.getElementById('glow_strength').value);
+    swatches.forEach(s => {
+        s.addEventListener('click', () => {
+            colorInput.value = s.dataset.color;
+            syncPreview();
         });
-
-        // Initialize preview with current settings
-        window.onload = function() {
-            updateGlowValue(document.getElementById('glow_strength').value);
-        };
-    </script>
-</body>
-</html>
+    });
+    colorInput.addEventListener('input', syncPreview);
+    sizeInput.addEventListener('input', syncPreview);
+    glowInput.addEventListener('input', syncPreview);
+})();
+</script>
+{% endblock %}

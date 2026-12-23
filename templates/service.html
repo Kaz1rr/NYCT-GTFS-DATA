@@ -1,152 +1,107 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="refresh" content="5">
-    <link href="{{ font_link }}" rel="stylesheet">
-    <title>Service Info</title>
-    <style>
-        body {
-            font-family: '{{ font_link }}', 'Jersey 25 Charted', sans-serif;
-            font-size: {{ font_size }}px;
-            background-color: #000000;
-            color: {{ trunk_color }};
-            padding: 20px;
-            margin: 0;
-            min-height: 100vh;
-            letter-spacing: 1px;
-        }
+{% extends "base.html" %}
+{% block title %}{% if not_found %}Line Not Found{% else %}{{ service_title }} — Headway{% endif %}{% endblock %}
+{% block page_class %}page-narrow{% endblock %}
 
-        h1 {
-            text-align: center;
-            font-size: 24px;
-            margin-bottom: 30px;
-            text-shadow: 0 0 {{ glow_strength }}px {{ trunk_color }};
-        }
+{% block content %}
+<a href="{{ url_for('index') }}" class="back-link" id="back-to-lines">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m15 18-6-6 6-6"></path>
+    </svg>
+    <span>All Lines</span>
+</a>
 
-        .back-link {
-            color: {{ trunk_color }};
-            text-decoration: none;
-            display: block;
-            margin-bottom: 20px;
-            font-size: 16px;
-        }
+{% if not_found %}
+<div class="empty-state">
+    <h3>Line “{{ service }}” not found</h3>
+    <p>Choose a valid NYC Subway line, shuttle, or Staten Island Railway from the home directory.</p>
+</div>
+{% else %}
+<section class="route-header" style="--trunk-color: {{ trunk.color }};">
+    <div class="route-header-main">
+        <img src="{{ url_for('static', filename='images/' + badge_file(service)) }}" alt="{{ service_title }}" class="bullet bullet-lg">
+        <div>
+            <h1>{{ service_title }}</h1>
+            <div class="route-header-sub">{{ trunk.name }} · {{ trunk.corridor }}</div>
+        </div>
+    </div>
 
-        .back-link:hover {
-            filter: brightness(1.2);
-        }
+    {% if trunk.services | length > 1 %}
+    <nav class="sibling-tabs" aria-label="Lines on {{ trunk.name }}">
+        {% for sib in trunk.services %}
+        <a href="{{ url_for('service', service=sib) }}" class="sibling-tab {% if sib == service %}active{% endif %}" title="{{ service_label(sib) }}">
+            <img src="{{ url_for('static', filename='images/' + badge_file(sib)) }}" alt="{{ sib }}" class="bullet bullet-md">
+        </a>
+        {% endfor %}
+    </nav>
+    {% endif %}
+</section>
 
-        .station-list {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-            border: 2px solid {{ trunk_color }};
-            box-shadow: 0 0 {{ glow_strength }}px {{ trunk_color }}, inset 0 0 {{ glow_strength }}px {{ trunk_color }};
-            border-radius: 10px;
-        }
+<div class="filter-bar">
+    <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input type="text" id="stop-filter" placeholder="Filter stations on this line..." aria-label="Filter stations">
+    </div>
+    <span class="station-count" id="station-count">{{ stops | length }} stations</span>
+</div>
 
-        .station-row {
-            display: block;
-            padding: 15px;
-            margin-bottom: 10px;
-            text-decoration: none;
-            color: {{ trunk_color }};
-            border: 1px solid {{ trunk_color }};
-            border-radius: 5px;
-            transition: all 0.3s ease;
-        }
-
-        .station-row:hover {
-            background-color: rgba(255, 255, 255, 0.1);
-            box-shadow: 0 0 {{ glow_strength }}px {{ trunk_color }};
-        }
-
-        .station-info {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-
-        .train-image {
-            width: 30px;
-            height: 30px;
-            object-fit: contain;
-        }
-
-        .shared-train-image {
-            width: 20px;
-            height: 20px;
-            object-fit: contain;
-            margin-left: 5px;
-        }
-
-        .station-name {
-            flex-grow: 1;
-        }
-
-        .shared-lines {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .trunk-line {
-            margin-bottom: 20px;
-        }
-
-        .trunk-line h3 {
-            margin-top: 0;
-        }
-
-        .footer {
-            text-align: center;
-            margin-top: 30px;
-            font-size: 12px;
-            color: #008888;
-        }
-    </style>
-</head>
-<body>
-    <a href="{{ url_for('index') }}" class="back-link">← Back to All Services</a>
-
-    <div class="station-list">
-        {% if trunk_line %}
-        <h1 style="text-align: left;">{{ trunk_line }}</h1>
-        {% endif %}
-        {% if stops %}
-            {% for stop in stops %}
-            <a href="{{ url_for('train_info', stop_id=stop.stop_id) }}" class="station-row">
-                <div class="station-info">
-                    <img src="{{ url_for('static', filename='images/' + service|lower + '.svg') }}" 
-                         alt="{{ service }} Train" 
-                         class="train-image">
-                    <span class="station-name">{{ stop.stop_name }}</span>
-                </div>
-            </a>
-            {% endfor %}
-        {% elif trunk_groups %}
-            {% for trunk, stops in trunk_groups.items() %}
-            <div class="trunk-line">
-                {% for stop in stops %}
-                <a href="{{ url_for('train_info', stop_id=stop.stop_id) }}" class="station-row">
-                    <div class="station-info">
-                        <img src="{{ url_for('static', filename='images/' + stop.service|lower + '.svg') }}" 
-                             alt="{{ stop.service }} Train" 
-                             class="train-image">
-                        <span class="station-name">{{ stop.stop_name }}</span>
-                    </div>
-                </a>
+{% if stops %}
+<section class="strip-map" style="--trunk-color: {{ trunk.color }};" aria-label="Stations on {{ service_title }}" id="strip-map">
+    {% for stop in stops %}
+    <a href="{{ url_for('train_info', stop_id=stop.stop_id) }}" class="strip-stop" data-search="{{ (stop.stop_name ~ ' ' ~ stop.stop_id ~ ' ' ~ (stop.other_routes | join(' '))) | lower }}">
+        <div class="strip-rail" aria-hidden="true">
+            <span class="strip-node"></span>
+        </div>
+        <div class="strip-name-wrap">
+            <span class="strip-name">{{ stop.stop_name }}</span>
+            <span class="strip-id">{{ stop.stop_id }}</span>
+        </div>
+        <div class="strip-right">
+            {% if stop.other_routes %}
+            <div class="strip-transfers" aria-label="Also served by">
+                {% for r in stop.other_routes %}
+                <img src="{{ url_for('static', filename='images/' + badge_file(r)) }}" alt="{{ r }}" class="bullet bullet-sm">
                 {% endfor %}
             </div>
-            {% endfor %}
-        {% else %}
-            <div class="alert alert-info">No stations available for this line.</div>
-        {% endif %}
-    </div>
+            {% endif %}
+            <svg class="strip-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m9 18 6-6-6-6"></path>
+            </svg>
+        </div>
+    </a>
+    {% endfor %}
+</section>
+{% else %}
+<div class="empty-state">
+    <h3>No stations available</h3>
+    <p>No GTFS stops are currently mapped to this service.</p>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
 
-    <div class="footer">
-        Powered by Transiter API
-    </div>
-</body>
-</html>
+{% block scripts %}
+<script>
+(function () {
+    const input = document.getElementById('stop-filter');
+    const count = document.getElementById('station-count');
+    const rows = Array.from(document.querySelectorAll('.strip-stop'));
+    if (!input || !rows.length) return;
+
+    input.addEventListener('input', () => {
+        const q = input.value.trim().toLowerCase();
+        let shown = 0;
+        rows.forEach(row => {
+            const match = !q || row.dataset.search.includes(q);
+            row.hidden = !match;
+            if (match) shown += 1;
+        });
+        count.textContent = shown === rows.length
+            ? `${rows.length} stations`
+            : `${shown} of ${rows.length} stations`;
+    });
+})();
+</script>
+{% endblock %}
